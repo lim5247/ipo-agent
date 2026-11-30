@@ -1,0 +1,11 @@
+.env
+.streamlit/secrets.toml
+.ipynb_checkpoints/
+__pycache__/
+# 서류 원문(data/접수번호/)은 올린다: 공통 문구 비교와 질문 답하기에 쓴다. 아래는 빼는 것
+data/CORPCODE.xml
+data/actual/
+# 시험하다 잘못 받은 회사채 투자설명서, IPO가 아닌 모집
+data/20121025000005/
+data/20180213000004/
+data/20260626000400/

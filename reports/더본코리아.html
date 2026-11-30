@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>더본코리아 공모가 체크</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* IPO 공시 통역사 보고서 틀. 내용은 아래 REPORT 데이터로 그린다 (ipo_core.render_report).
+   Layout: 한 줄 기둥(최대 760px). 쉬운 것 → 자세한 것. 종이색 바탕 + 남색 잉크 + 개나리 형광펜 */
+:root {
+  --bg: #fbfaf6; --surface: #ffffff; --ink: #1d2433; --ink-2: #4a5263; --muted: #7b8191; --line: #e3e0d6;
+  --marker: #f2c94c; --marker-soft: #fbf0c8; --actual: #5b9cc8; --estimate: #e0917f;
+  --disclosed: #2f5d8a; --added: #9a5b16; --warn-bg: #fff4ec; --warn-line: #f0c9a8; --star: #c08a12;
+  --font-head: "IBM Plex Sans KR", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-body: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15181f; --surface: #1c2029; --ink: #eceae3; --ink-2: #c3c6cf; --muted: #9096a3; --line: #2e3340;
+    --marker: #e8bd3c; --marker-soft: #3a3320; --actual: #6aaad6; --estimate: #e39c8b;
+    --disclosed: #8fb8e0; --added: #e0a865; --warn-bg: #2a2119; --warn-line: #5a4330; --star: #e8bd3c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15181f; --surface: #1c2029; --ink: #eceae3; --ink-2: #c3c6cf; --muted: #9096a3; --line: #2e3340;
+  --marker: #e8bd3c; --marker-soft: #3a3320; --actual: #6aaad6; --estimate: #e39c8b;
+  --disclosed: #8fb8e0; --added: #e0a865; --warn-bg: #2a2119; --warn-line: #5a4330; --star: #e8bd3c;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.7;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 64px;
+}
+.wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px; }
+h1, h2, h3 { font-family: var(--font-head); line-height: 1.3; text-wrap: balance; margin: 0; }
+h1 { font-size: 30px; } h2 { font-size: 20px; } h3 { font-size: 16px; font-weight: 600; }
+p { margin: 0; }
+.num { font-variant-numeric: tabular-nums; }
+.eyebrow { font-size: 12px; letter-spacing: .06em; color: var(--muted); font-weight: 500; }
+section { display: flex; flex-direction: column; gap: 14px; }
+.lead { color: var(--ink-2); }
+header { display: flex; flex-direction: column; gap: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font-size: 13px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 3px 12px; color: var(--ink-2); }
+.chip strong { color: var(--ink); }
+.notice { background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 10px; padding: 12px 14px; font-size: 14px; color: var(--ink-2); display: flex; flex-direction: column; gap: 4px; }
+.notice strong { color: var(--ink); }
+.tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .03em; border-radius: 4px; padding: 0 6px; margin-right: 6px; vertical-align: 2px; border: 1px solid currentColor; }
+.tag.d { color: var(--disclosed); } .tag.a { color: var(--added); }
+.summary { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.summary li { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+.flow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 26px; }
+.flow li { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.flow li::after { content: "→"; position: absolute; right: -20px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.flow li:nth-child(3n)::after, .flow li:last-child::after { content: none; }
+.flow .k { font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
+.flow .v { font-family: var(--font-head); font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
+.flow li.final { background: var(--marker); border-color: var(--marker); color: #1d2433; }
+.flow li.final .k { color: #3b3420; }
+@media (max-width: 560px) {
+  .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .flow li:nth-child(3n)::after { content: "→"; }
+  .flow li:nth-child(2n)::after, .flow li:last-child::after { content: none; }
+}
+.chart-box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 12px 8px; position: relative; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-2); padding: 0 6px 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 12px; border-radius: 3px; display: inline-block; }
+.sw.actual { background: var(--actual); }
+.sw.estimate { background: repeating-linear-gradient(135deg, var(--estimate) 0 3px, transparent 3px 5px); border: 1px solid var(--estimate); }
+.sw.basis { background: var(--estimate); }
+.star { color: var(--star); }
+#sales-chart { width: 100%; height: auto; display: block; }
+#sales-chart text { font-family: var(--font-body); }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 13px; padding: 6px 10px; border-radius: 6px; white-space: nowrap; transform: translate(-50%, -110%); z-index: 5; }
+.caption { font-size: 13px; color: var(--muted); }
+.cards { display: flex; flex-direction: column; gap: 18px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.card-head { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+.card-head .eyebrow { color: var(--added); }
+.card-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 16px; }
+.row { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; }
+.row > .lab { font-size: 13px; color: var(--muted); font-weight: 500; padding-top: 2px; }
+.row > div { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.facts { margin: 0; padding-left: 18px; font-size: 14px; }
+blockquote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--disclosed); background: color-mix(in srgb, var(--disclosed) 6%, transparent); font-size: 14px; color: var(--ink-2); }
+blockquote .src { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; }
+.risk-link { font-size: 13.5px; font-weight: 500; }
+.check { display: flex; flex-wrap: wrap; gap: 8px; }
+.check span { font-size: 13px; background: var(--marker-soft); border-radius: 6px; padding: 2px 10px; }
+.failed { font-size: 13px; color: var(--muted); font-style: italic; }
+@media (max-width: 520px) { .row { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tabs button { font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 999px; padding: 4px 14px; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.tabs button:focus-visible, .term:focus-visible, summary:focus-visible, rect:focus-visible { outline: 2px solid var(--disclosed); outline-offset: 2px; }
+.risk-list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.risk-list li { padding: 9px 16px; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; font-size: 14px; }
+.risk-list li:last-child { border-bottom: 0; }
+.risk-list .no { color: var(--muted); font-size: 12.5px; }
+.risk-list .linked { font-size: 12px; color: var(--added); white-space: nowrap; }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+details > summary { cursor: pointer; padding: 12px 16px; font-weight: 500; }
+details[open] > summary { border-bottom: 1px solid var(--line); }
+.details-body { padding: 12px 16px; font-size: 14px; color: var(--ink-2); display: flex; flex-direction: column; gap: 8px; }
+.legal-note { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.legal { columns: 2; column-gap: 24px; margin: 0; padding-left: 22px; font-size: 13px; }
+@media (max-width: 560px) { .legal { columns: 1; } }
+.term { border-bottom: 1.5px dotted var(--disclosed); cursor: help; }
+.term-pop { position: absolute; z-index: 20; max-width: min(300px, calc(100vw - 32px)); background: var(--ink); color: var(--bg); font-size: 13px; line-height: 1.55; padding: 10px 12px; border-radius: 8px; }
+.term-pop b { display: block; margin-bottom: 2px; }
+.glossary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.glossary div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; min-width: 0; }
+.glossary dt { font-weight: 700; font-family: var(--font-head); }
+.glossary dd { margin: 2px 0 0; font-size: 13.5px; color: var(--ink-2); }
+@media (max-width: 560px) { .glossary { grid-template-columns: minmax(0, 1fr); } }
+.src-list { margin: 0; padding-left: 18px; }
+a { color: var(--disclosed); }
+footer { font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+const REPORT = {"company": "더본코리아", "rcept_no": "20241025000269", "doc_name": "[기재정정]투자설명서", "doc_date": "2024.10.25", "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20241025000269", "offer_price": 34000, "peers": [], "summary": [{"tag": "d", "text": "공모가는 최근 1년 실제 순이익 299억 원을 기준으로 계산되었어요."}, {"tag": "d", "text": "실제 순이익은 2021년 95억 원에서 2023년 193억 원으로 꾸준히 늘어났어요."}, {"tag": "a", "text": "민간소비심리 위축이나 외부 충격으로 실적이 흔들릴 수 있다고 회사 문서에도 적혀 있어요."}], "flow": [{"k": "최근 1년 실제 순이익", "v": "299억"}, {"k": "비교기업의 PER을 곱함", "v": "× 15.78배"}, {"k": "1주당 평가가액", "v": "30,465원"}, {"k": "8.09%~24.50% 깎아서 희망공모가", "v": "23,000~28,000원"}, {"k": "확정 공모가 (희망 범위보다 높게)", "v": "34,000원", "final": true}], "chart": {"eyebrow": "지금까지와 공모가 기준", "title": "해마다 번 순이익 vs 공모가가 기댄 순이익", "lead": "파란 막대는 해마다 실제로 남긴 순이익, ★ 막대는 공모가 계산에 쓴 순이익이에요. 공모가는 ★ 수준의 순이익이 앞으로도 이어진다는 데 기대고 있어요.", "legend": ["상장 전 실제 순이익", null, "공모가 계산에 쓴 순이익"], "caption": "단위: 억원 · 실제: 투자설명서 요약재무정보 · 공모가 기준: IV. 인수인의 의견", "split": null, "metric": "순이익", "bars": [{"y": "2021", "v": 95.0, "kind": "actual"}, {"y": "2022", "v": 142.6, "kind": "actual"}, {"y": "2023", "v": 193.3, "kind": "actual"}, {"y": "공모가 기준", "v": 299.4, "kind": "basis", "used": true}]}, "assumptions": [{"id": "keep", "title": "최근 순이익 299억을 앞으로도 꾸준히 번다", "reason_label": "어떤 순이익?", "reason_quote": "적용순이익은 2024년 반기 기준 최근 4개분기의 당기순이익에 주식보상비용 4,081백만원을 가산하여 산출하습니다.", "reason_src": "IV. 인수인의 의견 > 주당 평가가액 산출", "facts": ["공모가 계산에 쓴 순이익: 299억 (최근 1년 실제)", "상장 전 해마다 실제 순이익: 2021년 95억 → 2022년 143억 → 2023년 193억", "상장 전 마지막 해(2023년) 실제 매출: 4,107억"], "checks": ["상장 후 1년 순이익 vs 299억", "분기별 순이익 추세"], "risks": [{"no": 2, "label": "사업위험 2 · 민간소비심리 위축 및 외부충격 등에 영향을 받을 위험", "quotes": [{"id": "s1", "text": "외식 및 유통업계의 사업 특성상 민간소비심리가 위축되거나 코로나19와 같은 외부충격으로 인해 소비자들의 외출이 제한되는 경우 업계 전반의 매출 감소에 따른실적 부진이 나타나는 경우가 다수 존재 합니다."}], "src": "III. 투자위험요소 > 1. 사업위험 > 나."}, {"no": 4, "label": "사업위험 4 · 산업 내 경쟁 심화 위험", "quotes": [{"id": "s3", "text": "하지만, 이와 같은당사의 노력에도 불구하고 신규 브랜드가 등장하거나, 기존 경쟁업체가 가격적인 측면에서 메리트를 제공할 경우 당사의 기존 고객들이 이탈이 발생할 수 있으며, 이러한 시장 내 경쟁이 심화될 경우, 당사의 시장 내 입지가 약화되어 수익성에 부정적인 영향 을 미칠 수 있으므로 투자자께서는 이 점 유의하시기 바랍니다."}, {"id": "s6", "text": "저가 커피 시장 내 신규 사업자의 지속적인 등장 또는 경쟁 브랜드의 공격적인 출점 전략 또는 가격 할인 등의 정책으로 인하여 당사의 고객수가 감소할 수 있으며, 이는 당사 매출및 수익성에 직접적인 영향을 미칠 수 있으므로 투자자께서는 이 점 유의하시기 바랍니다."}], "src": "III. 투자위험요소 > 1. 사업위험 > 라."}, {"no": 8, "label": "사업위험 8 · 시장의 변화 대응 지연에 따른 수익성 악화 위험", "quotes": [{"id": "s3", "text": "트렌드에 민감하고 소비 트렌드를 주도할 수 있는 20~30대 고객의 비중이 높은 만큼 당사가 향후 외식 브랜드 사업을 지속함에 있어 소비 트렌드 예측에 실패하거나, 시장 트렌드를 선도할 수 있는 메뉴개발을 지속하지 못 할 경우 당사의 수익성에 부정적인 영향을 미칠 수 있습니다."}, {"id": "s20", "text": "다만, 당사가 향후 트렌드 예측에 실패하여 가맹사업 구조의 강점을 활용하지 못 하거나 소비 트렌드를 반영한 메뉴개발을 지속하지 못 할 경우, 또는 산업 내 신기술을 적시에 접목시켜 서비스의 품질 개선이 지연되는 등 시장의 수요변화 대응에 실패할 경우, 당사의 수익성에 부정적인 영향을 미칠 수 있습니다."}], "src": "III. 투자위험요소 > 1. 사업위험 > 아."}], "caution": "이번 공모가는 최근 1년 동안 벌어들인 순이익 299억을 앞으로도 계속 낼 수 있다는 기대에 기대어 정해졌어요. 하지만 장사가 잘 안되거나 경쟁이 심해지면 이익이 줄어들 수 있으니 주의 깊게 살펴보세요. 특히 새로운 경쟁자가 나타나거나 소비자의 취향 변화를 제때 따라가지 못하면 실적에 나쁜 영향을 받을 수 있어요."}, {"id": "peers", "title": "비교기업 0곳처럼 순이익의 15.78배 값을 받을 만하다", "reason_label": "비교기업 고른 이유", "reason_quote": "최종 선정된 4개 비교회사는 동사의 사업 구조와 영업적 특성, 재무적인 측면에서 유사성이 존재하는 것으로 판단되어 선정되었으나, 주요 사업 및 매출 비중의 차이가 존재합니다.", "reason_src": "IV. 인수인의 의견 > 비교기업 선정", "facts": ["비교기업: ", "적용 PER: 15.78배 (비교기업들의 평균)", "1주당 평가가액 30,465원에서 8.09%~24.50% 깎아 희망공모가를 정함", "확정 공모가: 34,000원 (희망 범위보다 높게)"], "facts_src": "IV. 인수인의 의견", "checks": ["비교기업들의 PER 변화", "상장 후 이 회사의 PER"], "risks": [{"no": 41, "label": "기타위험 41 · 공모가 산정 관련 위험", "quotes": [{"id": "s16", "text": "다만, 비교기업으로 선정된 CJ씨푸드, 대상, 풀무원, 신세계푸드 4개사가 당사와 사업의 연관성이 존재하고, 매출 구성 측면에서 비교 가능성이 일정 수준 존재하여도 상대가치 평가방법의 특성상 적합한 비교기업 선정 과정 및 결과에 대한 완전성을 보장할 수는 없습니다."}, {"id": "s17", "text": "기업규모의 차이 및 부문별 매출 비중의 상이성, 선정 기준의 임의성 등을 고려하였을 때, 최종 선정된 기업들이 반드시 적합한 비교기업의 선정이라고 판단할 수는 없으며, 사업 구조, 시장점유율, 인력 수준, 재무안정성, 소속 기업집단 내 지배구조 차이, 경영진, 경영 전략 등 주식가치에 영향을 미칠 수 있는 사항들에 차이점이 존재함에 따라 비교기업 선정의 부적합성이 있을 수 있습니다."}], "src": "III. 투자위험요소 > 3. 기타위험 > 아."}], "caution": "이 회사는 비슷한 업종의 기업들과 비교해 적용 PER 15.78배라는 가정을 바탕으로 공모가를 정했어요. 하지만 비교 기업으로 꼽힌 CJ씨푸드, 대상, 풀무원, 신세계푸드 4개사와 사업 연관성이나 규모, 매출 구조 등에 차이가 있어 이들이 적절한 비교 대상인지 확인해 볼 필요가 있어요. 완벽한 비교 기업 선정을 보장하기 어렵다는 점을 조심하세요."}], "categories": {"산업": [{"no": 1, "title": "글로벌 경기침체 및 증시변동 위험", "linked": null}, {"no": 2, "title": "민간소비심리 위축 및 외부충격 등에 영향을 받을 위험", "linked": "가정 1"}, {"no": 3, "title": "외식 프랜차이즈 시장의 성장성 관련 위험", "linked": null}, {"no": 4, "title": "산업 내 경쟁 심화 위험", "linked": "가정 1"}, {"no": 5, "title": "신규 창업수요 감소 위험", "linked": null}, {"no": 6, "title": "관광 수요에 관한 위험", "linked": null}, {"no": 7, "title": "다양한 유통채널 등장에 따른 위험", "linked": null}, {"no": 15, "title": "관련 법규 및 규제 관련 위험", "linked": null}], "사업": [{"no": 8, "title": "시장의 변화 대응 지연에 따른 수익성 악화 위험", "linked": "가정 1"}, {"no": 9, "title": "다 브랜드 전략 관련 위험", "linked": null}, {"no": 10, "title": "가맹점 사업자 관리 위험", "linked": null}, {"no": 11, "title": "원재료 가격변동 위험", "linked": null}, {"no": 12, "title": "원재료 수급 위험", "linked": null}, {"no": 13, "title": "외주생산 관련 위험", "linked": null}, {"no": 14, "title": "식품 위생 관련 위험", "linked": null}, {"no": 16, "title": "신규사업 추진에 따른 위험", "linked": null}, {"no": 17, "title": "해외진출 관련 위험", "linked": null}, {"no": 18, "title": "가맹점과의 분쟁 관련 위험", "linked": null}, {"no": 19, "title": "브랜드 가치 훼손 위험", "linked": null}, {"no": 20, "title": "대표이사 의존도 및 평판하락 관련 위험", "linked": null}, {"no": 21, "title": "특정 사업부문의 실적 의존도 관련 위험", "linked": null}, {"no": 28, "title": "중대재해 발생 등 생산시설 관련 위험", "linked": null}, {"no": 31, "title": "핵심인력 이탈 위험", "linked": null}], "재무": [{"no": 22, "title": "매출 및 수익성 관련 위험", "linked": null}, {"no": 23, "title": "재무 안정성 관련 위험", "linked": null}, {"no": 24, "title": "재고자산 관련 위험", "linked": null}, {"no": 25, "title": "매출채권 관련 위험", "linked": null}, {"no": 26, "title": "현금흐름 관련 위험", "linked": null}, {"no": 27, "title": "소송 및 우발부채 관련 위험", "linked": null}, {"no": 29, "title": "특수관계자 거래 관련 위험", "linked": null}, {"no": 32, "title": "환율변동 관련 위험", "linked": null}], "공모·주식 유통": [{"no": 30, "title": "최대주주 지분 관련 상장 후 경영안정성 위험", "linked": null}, {"no": 34, "title": "상장 이후 유통물량 출회에 따른 위험", "linked": null}, {"no": 35, "title": "주식매수선택권 행사에 따른 주가 희석화 위험", "linked": null}, {"no": 41, "title": "공모가 산정 관련 위험", "linked": "가정 2"}, {"no": 42, "title": "상장 이후 공모가 이하로 주가 하락 위험", "linked": null}, {"no": 43, "title": "주식의 대규모 발행 또는 매각 위험", "linked": null}, {"no": 44, "title": "Put-Back Option, 환매청구권 및 초과배정옵션 미부여", "linked": null}, {"no": 46, "title": "지배주주와 투자자와의 이해상충 위험", "linked": null}]}, "legal": [{"no": 33, "title": "결산일 이후 최근 재무정보 관련 위험", "note": ""}, {"no": 36, "title": "상장예비심사결과 효력 상실 위험", "note": ""}, {"no": 37, "title": "수요예측 경쟁률에 관한 주의사항", "note": ""}, {"no": 38, "title": "공모자금의 사용내역 관련 위험", "note": "(다른 IPO 서류와 71% 같음)"}, {"no": 39, "title": "재무제표 작성 기준일 이후 변동 미반영", "note": ""}, {"no": 40, "title": "일반청약자 배정 관련 위험", "note": ""}, {"no": 45, "title": "신규상장일 기준가 산정방식 및 가격제한폭 관련 위험", "note": "(다른 IPO 서류와 100% 같음)"}, {"no": 47, "title": "추가적인 소송 위험", "note": ""}], "total_risks": 47, "terms": {"공모가": "상장할 때 처음 파는 주식 한 주의 가격. 청약해서 받는 사람은 이 가격에 산다.", "희망공모가": "회사와 증권사가 '이 범위에서 팔겠다'고 미리 제시한 가격대. 기관투자자 주문을 받아 본 뒤 최종 공모가를 정한다.", "순이익": "1년 동안 번 돈에서 모든 비용과 세금을 빼고 최종적으로 남은 돈.", "영업이익률": "매출 중 영업이익이 차지하는 비율. 24%면 100원어치 팔아 24원이 남는다는 뜻.", "영업이익": "본업으로 번 돈에서 본업에 든 비용을 뺀 것. 마이너스면 영업손실, 즉 본업에서 손해를 봤다는 뜻.", "흑자": "번 돈이 쓴 돈보다 많아서 이익이 난 상태. 반대는 적자.", "할인율": "미래의 돈을 지금 가치로 바꿀 때 깎는 비율. 몇 년 뒤의 100만 원은 지금 100만 원보다 가치가 낮다고 보고 그만큼 낮춘다.", "비교기업": "공모가를 정할 때 '이 회사와 비슷하다'며 기준으로 삼은 상장 회사들. 어떤 회사를 고르느냐에 따라 공모가가 달라진다.", "PER": "주가가 1주당 순이익의 몇 배인지 나타내는 숫자. 비교기업들이 시장에서 순이익의 몇 배 값을 받는지를 이 회사에 그대로 적용했다.", "평가가액": "위 계산으로 나온 회사 가치를 주식 수로 나눈 값. 공모가는 보통 이 값보다 조금 깎아서 정한다.", "매출처": "물건을 사 가는 고객 회사. 매출처가 몇 곳에 몰려 있으면 그 고객이 주문을 줄일 때 매출이 크게 흔들린다.", "보호예수": "상장 뒤 일정 기간 대주주 등이 주식을 팔지 못하게 묶어 두는 약속. 풀리는 날 주식이 많이 나올 수 있다.", "유통물량": "상장 직후 바로 시장에서 사고팔 수 있는 주식 수. 많을수록 상장 초기에 가격이 눌릴 수 있다."}, "footer": "자동 생성 (2026-11-30). 숫자와 원문 인용은 공시에서 코드로 뽑았고, 3줄 요약·조심할 점·위험 분류·가정과 위험의 연결은 LLM(gemini-3.5-flash-lite)이 쓰고 코드가 검사했습니다. 투자 권유가 아닙니다."};
+
+(function () {
+  const R = REPORT;
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmt = v => Math.round(v).toLocaleString("ko-KR");
+  const tag = t => t === "d" ? '<span class="tag d">공시</span>' : '<span class="tag a">추가</span>';
+  const app = document.getElementById("app");
+
+  const cardHtml = (a, i) => `
+    <article class="card">
+      <div class="card-head"><span class="eyebrow">가정 ${i + 1}</span><h3>${esc(a.title)}</h3></div>
+      <div class="card-body">
+        ${a.reason_quote ? `<div class="row"><span class="lab">${esc(a.reason_label)}</span><div>
+          <blockquote>${tag("d")}${esc(a.reason_quote)}<span class="src">${esc(a.reason_src)}</span></blockquote></div></div>` : ""}
+        <div class="row"><span class="lab">공모가 숫자</span><div>
+          <ul class="facts autoterm">${a.facts.map(f => `<li>${esc(f)}</li>`).join("")}</ul>
+          <span class="caption">${tag("d")}${esc(a.facts_src || "IV. 인수인의 의견, 요약재무정보")}</span></div></div>
+        <div class="row"><span class="lab">흔드는 위험</span><div>
+          ${a.risks.length ? a.risks.map(r => `
+            <span class="risk-link">${esc(r.label)}</span>
+            ${r.quotes.map(q => `<blockquote>${tag("d")}${esc(q.text)}<span class="src">${esc(r.src)} (문장 ${esc(q.id)})</span></blockquote>`).join("")}
+          `).join("") : '<p class="failed">검증을 통과한 위험이 없어 비워 두었어요.</p>'}
+        </div></div>
+        <div class="row"><span class="lab">조심할 점</span><div>
+          ${a.caution ? `<p class="autoterm">${tag("a")}${esc(a.caution)}</p>` : '<p class="failed">검증을 통과한 설명이 없어 비워 두었어요.</p>'}
+        </div></div>
+        <div class="row"><span class="lab">확인할 숫자</span><div class="check">${a.checks.map(c => `<span>${esc(c)}</span>`).join("")}</div></div>
+      </div>
+    </article>`;
+
+  const cats = Object.keys(R.categories);
+  const C = R.chart;
+  app.innerHTML = `
+  <header>
+    <span class="eyebrow">IPO 공시 통역사</span>
+    <h1>${esc(R.company)}</h1>
+    <div class="chips">
+      <span class="chip autoterm">공모가 <strong class="num">${fmt(R.offer_price)}원</strong></span>
+      <span class="chip">기준 문서: ${esc(R.doc_name)} (${esc(R.doc_date)})</span>
+    </div>
+    <div class="notice">
+      <p><strong>투자 권유가 아닙니다.</strong> 회사가 공시한 내용을 쉽게 풀어 쓴 것입니다. 사도 될지 판단하지 않습니다.</p>
+      <p><span class="tag d">공시</span>는 회사 문서에 적힌 내용, <span class="tag a">추가</span>는 이 서비스가 덧붙인 설명입니다.</p>
+    </div>
+  </header>
+
+  <section aria-labelledby="s-summary">
+    <span class="eyebrow">한눈에 보기</span>
+    <h2 id="s-summary">이 공모가가 기댄 것</h2>
+    ${R.summary.length ? `<ul class="summary">${R.summary.map(s => `<li class="autoterm">${tag(s.tag)}${esc(s.text)}</li>`).join("")}</ul>`
+      : '<p class="failed">검증을 통과한 요약이 없어 비워 두었어요.</p>'}
+  </section>
+
+  <section aria-labelledby="s-flow">
+    <span class="eyebrow">공모가가 나온 과정</span>
+    <h2 id="s-flow">공모가는 이렇게 정해졌어요</h2>
+    <ol class="flow">${R.flow.map(s => `<li class="${s.final ? "final" : ""}"><span class="k autoterm">${esc(s.k)}</span><span class="v num">${esc(s.v)}</span></li>`).join("")}</ol>
+    <p class="caption">비교기업: ${esc(R.peers.join(", "))} · 출처: 투자설명서 IV. 인수인의 의견</p>
+  </section>
+
+  <section aria-labelledby="s-chart">
+    <span class="eyebrow">${esc(C.eyebrow)}</span>
+    <h2 id="s-chart">${esc(C.title)}</h2>
+    <p class="lead">${esc(C.lead)}</p>
+    <div class="chart-box" id="chart-box">
+      <div class="legend">
+        <span><i class="sw actual"></i>${esc(C.legend[0])}</span>
+        ${C.legend[1] ? `<span><i class="sw estimate"></i>${esc(C.legend[1])}</span>` : ""}
+        <span>${C.split ? "" : '<i class="sw basis"></i>'}<b class="star">★</b>${esc(C.legend[2])}</span>
+      </div>
+      <svg id="sales-chart" role="img" aria-label="${esc(R.company)} ${esc(C.metric)}: ${esc(C.bars.map(d => `${d.y} ${fmt(d.v)}억`).join(", "))}"></svg>
+      <div class="tip" id="tip" hidden></div>
+    </div>
+    <p class="caption">${esc(C.caption)}</p>
+  </section>
+
+  <section aria-labelledby="s-cards">
+    <span class="eyebrow">가정별 체크</span>
+    <h2 id="s-cards">공모가가 기댄 가정과, 그걸 흔드는 위험</h2>
+    <div class="cards">${R.assumptions.map(cardHtml).join("")}</div>
+  </section>
+
+  <section aria-labelledby="s-risks">
+    <span class="eyebrow">그 밖의 위험</span>
+    <h2 id="s-risks">투자위험요소 전체 (${R.total_risks}개)</h2>
+    <p class="lead">회사가 공시한 위험을 네 가지로 나눴어요. 위 가정과 연결된 항목에는 표시를 붙였어요.</p>
+    <div class="tabs" role="tablist" aria-label="위험 분류">
+      ${cats.map((c, i) => `<button role="tab" id="tab-${i}" aria-selected="${i === 0}" aria-controls="panel">${esc(c)} <span class="num">${R.categories[c].length}</span></button>`).join("")}
+    </div>
+    <ul class="risk-list" id="panel" role="tabpanel"></ul>
+    <details>
+      <summary>IPO 서류에 공통으로 들어가는 안내 문구 (${R.legal.length}개)</summary>
+      <div class="details-body">
+        <p>회사와 상관없이 거의 모든 IPO 서류에 들어가는 법적 안내예요. 회사 고유의 위험은 아니라서 따로 모았어요. 괄호 안 숫자는 다른 회사 IPO 서류와 글자까지 같은 문장의 비율이에요.</p>
+        <ol class="legal">${R.legal.map(r => `<li value="${r.no}">${esc(r.title)}${r.note ? ` <span class="legal-note">${esc(r.note)}</span>` : ""}</li>`).join("")}</ol>
+      </div>
+    </details>
+  </section>
+
+  <section aria-labelledby="s-terms">
+    <span class="eyebrow">용어 사전</span>
+    <h2 id="s-terms">이 화면에 나온 말</h2>
+    <p class="lead">본문에서 점선 밑줄이 있는 말을 누르면 설명이 떠요.</p>
+    <dl class="glossary">${Object.entries(R.terms).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+  </section>
+
+  <section>
+    <details>
+      <summary>원문 근거 보기</summary>
+      <div class="details-body"><ul class="src-list">
+        <li>문서: ${esc(R.company)} ${esc(R.doc_name)}, 접수번호 ${esc(R.rcept_no)} · <a href="${esc(R.dart_url)}" target="_blank" rel="noopener">DART에서 열기</a></li>
+        <li>공모가 계산: IV. 인수인의 의견(분석기관의 평가의견) &gt; 희망공모가액의 산출</li>
+        <li>예상 매출·이익: IV. 인수인의 의견 &gt; 추정 손익계산서</li>
+        <li>상장 전 실제 매출: 요약재무정보</li>
+        <li>위험 문장: III. 투자위험요소 (문장 번호는 원문을 문장 단위로 나눈 순서)</li>
+      </ul></div>
+    </details>
+  </section>
+
+  <footer>${esc(R.footer)}</footer>`;
+
+  // ---------- 위험 탭 ----------
+  const panel = document.getElementById("panel");
+  function render(i) {
+    const list = R.categories[cats[i]];
+    panel.setAttribute("aria-labelledby", "tab-" + i);
+    panel.innerHTML = list.map(r => `<li><span class="no num">${r.no}</span><span>${esc(r.title)}</span><span class="linked">${r.linked ? "↑ " + esc(r.linked) : ""}</span></li>`).join("")
+      || '<li><span></span><span class="failed">이 분류에 해당하는 항목이 없어요.</span><span></span></li>';
+  }
+  document.querySelectorAll('[role="tab"]').forEach((b, i, all) => b.addEventListener("click", () => {
+    all.forEach(x => x.setAttribute("aria-selected", x === b ? "true" : "false")); render(i);
+  }));
+  render(0);
+
+  // ---------- 그래프 B ----------
+  const svg = document.getElementById("sales-chart"), NS = "http://www.w3.org/2000/svg";
+  const DATA = C.bars, W = 640, H = 290, L = 52, Rm = 12, T = 26, B = 34;
+  const maxV = Math.max(0, ...DATA.map(d => d.v)), minV = Math.min(0, ...DATA.map(d => d.v));
+  const stepTick = [100, 200, 500, 1000, 2000, 5000, 10000].find(s => (maxV - minV) / s <= 5) || 20000;
+  const MAX = Math.ceil(maxV * 1.12 / stepTick) * stepTick, MIN = Math.floor(minV * 1.12 / stepTick) * stepTick;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const pw = W - L - Rm, ph = H - T - B, step = pw / DATA.length, bw = Math.min(46, step * 0.62);
+  const ys = v => T + ph - ((v - MIN) / (MAX - MIN)) * ph, y0 = ys(0);
+  const el = (name, attrs, text) => { const n = document.createElementNS(NS, name); for (const k in attrs) n.setAttribute(k, attrs[k]); if (text != null) n.textContent = text; svg.appendChild(n); return n; };
+  const defs = document.createElementNS(NS, "defs");
+  defs.innerHTML = '<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--estimate)" opacity="0.35"></rect><rect width="3" height="6" fill="var(--estimate)"></rect></pattern>';
+  svg.appendChild(defs);
+  for (let g = MIN; g <= MAX; g += stepTick) {
+    el("line", { x1: L, x2: W - Rm, y1: ys(g), y2: ys(g), stroke: g === 0 ? "var(--muted)" : "var(--line)", "stroke-dasharray": g ? "3 4" : "", "stroke-width": 1 });
+    el("text", { x: L - 8, y: ys(g) + 4, "text-anchor": "end", "font-size": 11, fill: "var(--muted)" }, g.toLocaleString("ko-KR"));
+  }
+  if (C.split) {
+    const nAct = DATA.filter(d => d.kind === "actual").length, splitX = L + step * nAct;
+    el("line", { x1: splitX, x2: splitX, y1: T - 8, y2: T + ph, stroke: "var(--muted)", "stroke-dasharray": "4 4", "stroke-width": 1 });
+    el("text", { x: splitX - 6, y: T - 2, "text-anchor": "end", "font-size": 11, fill: "var(--muted)" }, C.split[0]);
+    el("text", { x: splitX + 6, y: T - 2, "font-size": 11, fill: "var(--muted)" }, C.split[1]);
+  }
+  const FILL = { actual: "var(--actual)", estimate: "url(#hatch)", basis: "var(--estimate)" };
+  const tip = document.getElementById("tip"), box = document.getElementById("chart-box");
+  DATA.forEach((d, i) => {
+    const cx = L + step * i + step / 2, top = Math.min(ys(d.v), y0), bot = Math.max(ys(d.v), y0), h = bot - top, r = Math.min(4, h);
+    const pos = d.v >= 0;
+    el("path", { d: pos
+      ? `M${cx - bw / 2},${bot} V${top + r} Q${cx - bw / 2},${top} ${cx - bw / 2 + r},${top} H${cx + bw / 2 - r} Q${cx + bw / 2},${top} ${cx + bw / 2},${top + r} V${bot} Z`
+      : `M${cx - bw / 2},${top} V${bot - r} Q${cx - bw / 2},${bot} ${cx - bw / 2 + r},${bot} H${cx + bw / 2 - r} Q${cx + bw / 2},${bot} ${cx + bw / 2},${bot - r} V${top} Z`,
+      fill: FILL[d.kind] });
+    const ly = pos ? top - 6 : bot + 14;
+    el("text", { x: cx, y: ly, "text-anchor": "middle", "font-size": 11.5, fill: "var(--ink-2)" }, fmt(d.v));
+    if (d.used) el("text", { x: cx, y: pos ? top - 22 : top - 6, "text-anchor": "middle", "font-size": 15, fill: "var(--star)" }, "★");
+    el("text", { x: cx, y: H - 12, "text-anchor": "middle", "font-size": 11.5, fill: d.kind === "actual" ? "var(--ink-2)" : "var(--muted)" }, d.y);
+    const hit = el("rect", { x: L + step * i, y: T, width: step, height: ph, fill: "transparent", tabindex: 0 });
+    const lab = d.kind === "actual" ? `${d.y}년 실제 ${C.metric} ${fmt(d.v)}억`
+      : d.kind === "estimate" ? `${d.y.replace("(예상)", "년")} 예상 ${C.metric} ${fmt(d.v)}억${d.used ? " · 공모가 계산에 쓴 해" : ""}`
+      : `공모가 계산에 쓴 ${C.metric} ${fmt(d.v)}억`;
+    hit.setAttribute("aria-label", lab);
+    const show = () => { const sb = svg.getBoundingClientRect(), bb = box.getBoundingClientRect(), k = sb.width / W;
+      tip.textContent = lab; tip.hidden = false; tip.style.left = (sb.left - bb.left + cx * k) + "px"; tip.style.top = (sb.top - bb.top + top * k - 4) + "px"; };
+    hit.addEventListener("mouseenter", show); hit.addEventListener("focus", show);
+    hit.addEventListener("mouseleave", () => tip.hidden = true); hit.addEventListener("blur", () => tip.hidden = true);
+  });
+
+  // ---------- 용어: .autoterm 안의 사전 단어에 밑줄 (블록마다 단어당 처음 한 번) ----------
+  const keys = Object.keys(R.terms).sort((a, b) => b.length - a.length);
+  const re = new RegExp(keys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
+  document.querySelectorAll(".autoterm").forEach(block => {
+    const seen = new Set(), walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT), nodes = [];
+    while (walker.nextNode()) if (!walker.currentNode.parentElement.closest(".tag, .term")) nodes.push(walker.currentNode);
+    nodes.forEach(node => {
+      const text = node.nodeValue; let last = 0, m, frag = null; re.lastIndex = 0;
+      while ((m = re.exec(text))) {
+        if (seen.has(m[0])) continue;
+        seen.add(m[0]); frag = frag || document.createDocumentFragment();
+        frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+        const s = document.createElement("span"); s.className = "term"; s.tabIndex = 0; s.dataset.term = m[0]; s.setAttribute("role", "button"); s.textContent = m[0];
+        frag.appendChild(s); last = m.index + m[0].length;
+      }
+      if (frag) { frag.appendChild(document.createTextNode(text.slice(last))); node.parentNode.replaceChild(frag, node); }
+    });
+  });
+  const pop = document.createElement("div"); pop.className = "term-pop"; pop.hidden = true; pop.setAttribute("role", "tooltip"); document.body.appendChild(pop);
+  let pinned = null;
+  function showTerm(t) {
+    pop.innerHTML = "<b></b><span></span>"; pop.querySelector("b").textContent = t.dataset.term; pop.querySelector("span").textContent = R.terms[t.dataset.term];
+    pop.hidden = false; const r = t.getBoundingClientRect(), w = pop.offsetWidth;
+    let left = r.left + window.scrollX + r.width / 2 - w / 2;
+    left = Math.max(window.scrollX + 12, Math.min(left, window.scrollX + document.documentElement.clientWidth - w - 12));
+    pop.style.left = left + "px"; pop.style.top = (r.bottom + window.scrollY + 8) + "px";
+  }
+  document.querySelectorAll(".term").forEach(t => {
+    t.addEventListener("mouseenter", () => showTerm(t)); t.addEventListener("mouseleave", () => { if (!pinned) pop.hidden = true; });
+    t.addEventListener("focus", () => showTerm(t)); t.addEventListener("blur", () => { pinned = null; pop.hidden = true; });
+    t.addEventListener("click", e => { e.stopPropagation(); pinned = pinned === t ? null : t; pinned ? showTerm(t) : (pop.hidden = true); });
+  });
+  document.addEventListener("click", () => { pinned = null; pop.hidden = true; });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,451 @@
+<title>두산로보틱스 공모가 체크</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* Layout: 한 줄 기둥(최대 760px). 위에서 아래로 쉬운 것 → 자세한 것. 투자설명서의 '공시 문서' 느낌: 종이색 바탕 + 남색 잉크 + 개나리 형광펜 */
+:root {
+  --bg: #fbfaf6;
+  --surface: #ffffff;
+  --ink: #1d2433;
+  --ink-2: #4a5263;
+  --muted: #7b8191;
+  --line: #e3e0d6;
+  --marker: #f2c94c;          /* 형광펜: 공모가, 중요한 숫자 */
+  --marker-soft: #fbf0c8;
+  --actual: #5b9cc8;          /* 실제 매출 */
+  --estimate: #e0917f;        /* 회사가 예상한 매출 */
+  --disclosed: #2f5d8a;       /* [공시] 표시 */
+  --added: #9a5b16;           /* [추가] 표시 */
+  --warn-bg: #fff4ec;
+  --warn-line: #f0c9a8;
+  --font-head: "IBM Plex Sans KR", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-body: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15181f; --surface: #1c2029; --ink: #eceae3; --ink-2: #c3c6cf; --muted: #9096a3; --line: #2e3340;
+    --marker: #e8bd3c; --marker-soft: #3a3320; --actual: #6aaad6; --estimate: #e39c8b;
+    --disclosed: #8fb8e0; --added: #e0a865; --warn-bg: #2a2119; --warn-line: #5a4330;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15181f; --surface: #1c2029; --ink: #eceae3; --ink-2: #c3c6cf; --muted: #9096a3; --line: #2e3340;
+  --marker: #e8bd3c; --marker-soft: #3a3320; --actual: #6aaad6; --estimate: #e39c8b;
+  --disclosed: #8fb8e0; --added: #e0a865; --warn-bg: #2a2119; --warn-line: #5a4330;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.7;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 64px;
+}
+.wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px; }
+h1, h2, h3 { font-family: var(--font-head); line-height: 1.3; text-wrap: balance; margin: 0; }
+h1 { font-size: 30px; font-weight: 700; }
+h2 { font-size: 20px; font-weight: 700; }
+h3 { font-size: 16px; font-weight: 600; }
+p { margin: 0; }
+.num { font-variant-numeric: tabular-nums; }
+.eyebrow { font-size: 12px; letter-spacing: .06em; color: var(--muted); font-weight: 500; }
+section { display: flex; flex-direction: column; gap: 14px; }
+.lead { color: var(--ink-2); }
+mark { background: linear-gradient(transparent 55%, var(--marker-soft) 55%); color: inherit; padding: 0 1px; }
+
+/* 머리 */
+header { display: flex; flex-direction: column; gap: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font-size: 13px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 3px 12px; color: var(--ink-2); }
+.chip strong { color: var(--ink); }
+.notice { background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 10px; padding: 12px 14px; font-size: 14px; color: var(--ink-2); display: flex; flex-direction: column; gap: 4px; }
+.notice strong { color: var(--ink); }
+
+/* 출처 표시 */
+.tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .03em; border-radius: 4px; padding: 0 6px; margin-right: 6px; vertical-align: 2px; border: 1px solid currentColor; }
+.tag.d { color: var(--disclosed); }
+.tag.a { color: var(--added); }
+
+/* 한눈에 보기 */
+.summary { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.summary li { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+
+/* 그래프 A: 공모가 계산 흐름 */
+.flow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 26px; }
+.flow li { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.flow li::after { content: "→"; position: absolute; right: -20px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 15px; }
+.flow li:nth-child(3n)::after, .flow li:last-child::after { content: none; }
+.flow .k { font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
+.flow .v { font-family: var(--font-head); font-size: 18px; font-weight: 700; }
+.flow li.final { background: var(--marker); border-color: var(--marker); color: #1d2433; }
+.flow li.final .k { color: #3b3420; }
+@media (max-width: 560px) {
+  .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .flow li:nth-child(3n)::after { content: "→"; }
+  .flow li:nth-child(2n)::after { content: none; }
+}
+
+/* 그래프 B */
+.chart-box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 12px 8px; position: relative; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-2); padding: 0 6px 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 12px; border-radius: 3px; display: inline-block; }
+.sw.actual { background: var(--actual); }
+.sw.estimate { background: repeating-linear-gradient(135deg, var(--estimate) 0 3px, transparent 3px 5px); border: 1px solid var(--estimate); }
+.star { color: #c08a12; }
+#sales-chart { width: 100%; height: auto; display: block; }
+#sales-chart text { font-family: var(--font-body); }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 13px; padding: 6px 10px; border-radius: 6px; white-space: nowrap; transform: translate(-50%, -110%); z-index: 5; }
+.caption { font-size: 13px; color: var(--muted); }
+
+/* 가정 카드 */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.card-head { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+.card-head .eyebrow { color: var(--added); }
+.card-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 16px; }
+.row { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; }
+.row > .lab { font-size: 13px; color: var(--muted); font-weight: 500; padding-top: 2px; }
+.row > div { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+blockquote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--disclosed); background: color-mix(in srgb, var(--disclosed) 6%, transparent); font-size: 14px; color: var(--ink-2); }
+blockquote .src { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; }
+.risk-link { font-size: 13.5px; font-weight: 500; color: var(--ink); }
+.check { display: flex; flex-wrap: wrap; gap: 8px; }
+.check span { font-size: 13px; background: var(--marker-soft); border-radius: 6px; padding: 2px 10px; }
+@media (max-width: 520px) { .row { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+
+/* 그 밖의 위험 */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tabs button { font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 999px; padding: 4px 14px; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.tabs button:focus-visible, .term:focus-visible, summary:focus-visible { outline: 2px solid var(--disclosed); outline-offset: 2px; }
+.risk-list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.risk-list li { padding: 9px 16px; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; font-size: 14px; }
+.risk-list li:last-child { border-bottom: 0; }
+.risk-list .no { color: var(--muted); font-size: 12.5px; }
+.risk-list .linked { font-size: 12px; color: var(--added); white-space: nowrap; }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+details > summary { cursor: pointer; padding: 12px 16px; font-weight: 500; list-style-position: inside; }
+details[open] > summary { border-bottom: 1px solid var(--line); }
+.details-body { padding: 12px 16px; font-size: 14px; color: var(--ink-2); display: flex; flex-direction: column; gap: 8px; }
+.legal { columns: 2; column-gap: 24px; margin: 0; padding-left: 18px; font-size: 13px; }
+@media (max-width: 560px) { .legal { columns: 1; } }
+
+/* 용어 */
+.term { border-bottom: 1.5px dotted var(--disclosed); cursor: help; }
+.term-pop { position: absolute; z-index: 20; max-width: min(300px, calc(100vw - 32px)); background: var(--ink); color: var(--bg); font-size: 13px; line-height: 1.55; padding: 10px 12px; border-radius: 8px; }
+.term-pop b { display: block; margin-bottom: 2px; }
+.glossary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.glossary div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; min-width: 0; }
+.glossary dt { font-weight: 700; font-family: var(--font-head); }
+.glossary dd { margin: 2px 0 0; font-size: 13.5px; color: var(--ink-2); }
+@media (max-width: 560px) { .glossary { grid-template-columns: minmax(0, 1fr); } }
+
+.src-list { margin: 0; padding-left: 18px; }
+a { color: var(--disclosed); }
+footer { font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+
+<header>
+  <span class="eyebrow">IPO 공시 통역사 · 화면 예시</span>
+  <h1>두산로보틱스</h1>
+  <div class="chips">
+    <span class="chip">유가증권시장 · 2023년 10월 상장</span>
+    <span class="chip"><span class="term" tabindex="0" data-term="공모가">공모가</span> <strong class="num">26,000원</strong></span>
+    <span class="chip">기준 문서: [기재정정]투자설명서 (2023.09.19)</span>
+  </div>
+  <div class="notice">
+    <p><strong>투자 권유가 아닙니다.</strong> 회사가 공시한 내용을 쉽게 풀어 쓴 것입니다. 사도 될지 판단하지 않습니다.</p>
+    <p><span class="tag d">공시</span>는 회사 문서에 적힌 내용, <span class="tag a">추가</span>는 이 서비스가 덧붙인 설명입니다.</p>
+  </div>
+</header>
+
+<section aria-labelledby="s-summary">
+  <span class="eyebrow">한눈에 보기</span>
+  <h2 id="s-summary">이 공모가는 큰 성장을 가정하고 있어요</h2>
+  <ul class="summary">
+    <li><span class="tag d">공시</span>공모가는 <mark><strong class="num">2026년에 순이익 942억</strong></mark>을 낸다는 예상으로 계산됐어요.</li>
+    <li><span class="tag d">공시</span>상장 전 마지막 해(2022년) 매출은 <strong class="num">450억</strong>이고 <span class="term" tabindex="0" data-term="영업이익">영업손실</span>이었어요. 2026년 예상 매출은 그 <mark><strong class="num">10.4배</strong></mark>예요.</li>
+    <li><span class="tag a">추가</span>회사 문서에도 "협동로봇 시장 성장이 예상보다 늦을 수 있다"는 위험이 적혀 있어요. 이 성장이 늦어지면 공모가의 근거가 약해져요.</li>
+  </ul>
+</section>
+
+<section aria-labelledby="s-flow">
+  <span class="eyebrow">공모가가 나온 과정</span>
+  <h2 id="s-flow">공모가는 이렇게 정해졌어요</h2>
+  <ol class="flow">
+    <li><span class="k">회사가 예상한 미래 <span class="term" tabindex="0" data-term="순이익">순이익</span></span><span class="v num">2026년 942억</span></li>
+    <li><span class="k">지금 가치로 낮춤 (<span class="term" tabindex="0" data-term="할인율">연 15%</span>)</span><span class="v num">578억</span></li>
+    <li><span class="k"><span class="term" tabindex="0" data-term="비교기업">비교기업</span>의 <span class="term" tabindex="0" data-term="PER">PER</span>을 곱함</span><span class="v num">× 38.31배</span></li>
+    <li><span class="k"><span class="term" tabindex="0" data-term="주당 평가가액">1주당 평가가액</span></span><span class="v num">34,136원</span></li>
+    <li><span class="k">23.8~38.5% 깎아서 <span class="term" tabindex="0" data-term="희망공모가">희망공모가</span></span><span class="v num">21,000~26,000원</span></li>
+    <li class="final"><span class="k">확정 공모가 (희망 범위 맨 위)</span><span class="v num">26,000원</span></li>
+  </ol>
+  <p class="caption">비교기업: 삼익THK, 라온테크, Fanuc, Yaskawa Electric · 출처: 투자설명서 IV. 인수인의 의견</p>
+</section>
+
+<section aria-labelledby="s-chart">
+  <span class="eyebrow">지금과 예상</span>
+  <h2 id="s-chart">지금 매출 vs 회사가 예상한 매출</h2>
+  <p class="lead">파란 막대는 실제로 번 돈, 빗금 막대는 회사가 앞으로 벌 거라고 예상한 돈이에요. 공모가는 ★ 표시한 해의 예상에 기대고 있어요.</p>
+  <div class="chart-box" id="chart-box">
+    <div class="legend">
+      <span><i class="sw actual"></i>상장 전 실제 매출</span>
+      <span><i class="sw estimate"></i>회사가 예상한 매출</span>
+      <span><b class="star">★</b>공모가 계산에 쓴 해</span>
+    </div>
+    <svg id="sales-chart" viewBox="0 0 640 290" role="img" aria-labelledby="chart-title chart-desc">
+      <title id="chart-title">두산로보틱스 연도별 매출: 실제와 예상</title>
+      <desc id="chart-desc">실제 매출 2020년 202억, 2021년 370억, 2022년 450억. 예상 매출 2023년 670억, 2024년 1,172억, 2025년 2,642억, 2026년 4,673억, 2027년 7,663억.</desc>
+    </svg>
+    <div class="tip" id="tip" hidden></div>
+  </div>
+  <p class="caption">단위: 억원 · 실제: 투자설명서 요약재무정보(연결) · 예상: IV. 인수인의 의견 추정 손익계산서</p>
+</section>
+
+<section aria-labelledby="s-cards">
+  <span class="eyebrow">가정별 체크</span>
+  <h2 id="s-cards">공모가가 기댄 가정과, 그걸 흔드는 위험</h2>
+
+  <article class="card">
+    <div class="card-head">
+      <span class="eyebrow">가정 1</span>
+      <h3>2026년에 매출 4,673억, 순이익 942억을 낸다</h3>
+    </div>
+    <div class="card-body">
+      <div class="row"><span class="lab">왜 2026년?</span>
+        <div><blockquote><span class="tag d">공시</span>협동로봇 시장이 보다 확대되고 동사의 사업 분야별 매출이 안정화 되는 시기가 2026년일 것으로 예상하기 때문입니다.<span class="src">IV. 인수인의 의견 &gt; 희망공모가액의 산출 &gt; 주2)</span></blockquote></div>
+      </div>
+      <div class="row"><span class="lab">흔드는 위험</span>
+        <div>
+          <span class="risk-link">사업위험 3 · 협동로봇 산업 성장 지연에 따른 위험</span>
+          <blockquote><span class="tag d">공시</span>다만 긍정적인 전망에도 불구하고 새로운 대체 산업의 등장, 경기 침체 등의 사유로 협동로봇 산업의 성장 속도가 시장의 예상에 비해 저조할 경우 당사 경영에 부정적인 영향을 미칠 수 있습니다.<span class="src">III. 투자위험요소 &gt; 1. 사업위험 &gt; 다. (문장 s8)</span></blockquote>
+          <span class="risk-link">사업위험 2 · 산업 내 경쟁 심화 위험</span>
+          <blockquote><span class="tag d">공시</span>당사는 변화하는 시장 상황에 효과적으로 적응하고 기존 또는 새로운 경쟁자와 계속해서 성공적으로 경쟁하고자 하나 경쟁우위를 점하지 못할 경우 사업, 재무 상태 및 영업 실적에 실질적이고 부정적인 영향이 미칠 수 있습니다.<span class="src">III. 투자위험요소 &gt; 1. 사업위험 &gt; 나. (문장 s6)</span></blockquote>
+        </div>
+      </div>
+      <div class="row"><span class="lab">조심할 점</span>
+        <div><p><span class="tag a">추가</span>공모가는 시장이 빨리 커진다는 가정 위에 있어요. 회사 스스로도 시장 성장이 늦어질 수 있다고 적었어요. 성장이 늦어지면 2026년 예상이 맞지 않고, 공모가의 근거도 약해져요.</p></div>
+      </div>
+      <div class="row"><span class="lab">확인할 숫자</span>
+        <div class="check"><span>매년 매출 증가율</span><span>2026년 실제 매출 vs 예상 4,673억</span></div>
+      </div>
+    </div>
+  </article>
+
+  <article class="card">
+    <div class="card-head">
+      <span class="eyebrow">가정 2</span>
+      <h3>2024년에 흑자로 돌아서고, 2026년엔 남는 돈이 매출의 24%가 된다</h3>
+    </div>
+    <div class="card-body">
+      <div class="row"><span class="lab">회사 예상</span>
+        <div><p class="num"><span class="tag d">공시</span><span class="term" tabindex="0" data-term="영업이익률">영업이익률</span> 2023년 -11.8% → 2024년 3.2% → 2026년 24.3%</p>
+        <blockquote><span class="tag d">공시</span>다만, 이는 동사와 유사한 사업을 영위하는 글로벌 경쟁사들 대비하여 높게 추정된 편이며, 해당 회사들의 수익성 지표는 아래와 같습니다.<span class="src">IV. 인수인의 의견 &gt; 추정 당기순이익 산정내역</span></blockquote></div>
+      </div>
+      <div class="row"><span class="lab">흔드는 위험</span>
+        <div>
+          <span class="risk-link">회사위험 14 · 회사의 성장성 및 수익성 관련 위험</span>
+          <blockquote><span class="tag d">공시</span>수익성 측면에서 당사는 비록 현재 영업손실을 기록하고 있으나, 판매가 시작된 2018년부터 2021년까지 꾸준한 매출 성장세를 유지하면서 손실율이 개선되는 모습을 보인 바 있습니다.<span class="src">III. 투자위험요소 &gt; 2. 회사위험 &gt; 가. (문장 s3)</span></blockquote>
+          <blockquote><span class="tag d">공시</span>이러한 불확실성에 대한 위험을 해결하는 데에 어려움을 겪을 경우 당사의 성장성과 수익성에 부정적인 영향을 미칠 수 있습니다.<span class="src">III. 투자위험요소 &gt; 2. 회사위험 &gt; 가. (문장 s8)</span></blockquote>
+        </div>
+      </div>
+      <div class="row"><span class="lab">조심할 점</span>
+        <div><p><span class="tag a">추가</span>상장할 때 회사는 아직 손해를 보고 있었어요. 예상 이익률은 문서 스스로 "경쟁사보다 높게 추정된 편"이라고 밝혔어요. 흑자 전환 시점이 늦어지면 2026년 순이익 예상도 함께 흔들려요.</p></div>
+      </div>
+      <div class="row"><span class="lab">확인할 숫자</span>
+        <div class="check"><span>2024년 영업이익이 실제로 흑자인지</span><span>영업이익률 추세</span></div>
+      </div>
+    </div>
+  </article>
+</section>
+
+<section aria-labelledby="s-risks">
+  <span class="eyebrow">그 밖의 위험</span>
+  <h2 id="s-risks">투자위험요소 전체 (69개)</h2>
+  <p class="lead">회사가 공시한 위험을 네 가지로 나눴어요. 위 가정과 연결된 항목에는 표시를 붙였어요.</p>
+  <div class="tabs" role="tablist" aria-label="위험 분류">
+    <button role="tab" id="tab-ind" aria-selected="true" aria-controls="panel">산업</button>
+    <button role="tab" id="tab-biz" aria-selected="false" aria-controls="panel">사업</button>
+    <button role="tab" id="tab-fin" aria-selected="false" aria-controls="panel">재무</button>
+    <button role="tab" id="tab-ipo" aria-selected="false" aria-controls="panel">공모·주식 유통</button>
+  </div>
+  <ul class="risk-list" id="panel" role="tabpanel"></ul>
+  <details>
+    <summary>IPO 서류에 공통으로 들어가는 안내 문구 <span class="num" id="legal-count"></span></summary>
+    <div class="details-body">
+      <p>회사와 상관없이 거의 모든 IPO 서류에 들어가는 법적 안내예요. 회사 고유의 위험은 아니라서 따로 모았어요.</p>
+      <ol class="legal" id="legal"></ol>
+    </div>
+  </details>
+</section>
+
+<section aria-labelledby="s-terms">
+  <span class="eyebrow">용어 사전</span>
+  <h2 id="s-terms">이 화면에 나온 말</h2>
+  <p class="lead">본문에서 점선 밑줄이 있는 말을 누르면 설명이 떠요.</p>
+  <dl class="glossary" id="glossary"></dl>
+</section>
+
+<section aria-labelledby="s-src">
+  <details>
+    <summary id="s-src">원문 근거 보기</summary>
+    <div class="details-body">
+      <ul class="src-list">
+        <li>문서: 두산로보틱스 [기재정정]투자설명서, 접수번호 20230919000270 · <a href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20230919000270" target="_blank" rel="noopener">DART에서 열기</a></li>
+        <li>공모가 계산: IV. 인수인의 의견(분석기관의 평가의견) &gt; 희망공모가액의 산출</li>
+        <li>예상 매출·이익: IV. 인수인의 의견 &gt; 추정 당기순이익 산정내역 &gt; 추정 손익계산서</li>
+        <li>상장 전 실제 매출: 요약재무정보 &gt; 요약 연결 재무정보</li>
+        <li>위험 문장: III. 투자위험요소 (문장 번호는 노트북 02의 RiskCard와 같음)</li>
+      </ul>
+    </div>
+  </details>
+</section>
+
+<footer>
+  화면 예시입니다. 숫자와 원문 인용은 03 노트북이 공시에서 뽑은 값이고, 한눈에 보기·조심할 점 문장과 위험 분류는 나중에 LLM이 채울 자리를 사람이 예시로 쓴 것입니다.
+</footer>
+</div>
+
+<script>
+(function () {
+  // ---------- 용어 사전 (팀이 직접 쓰는 사전의 예시) ----------
+  const TERMS = {
+    "공모가": "상장할 때 처음 파는 주식 한 주의 가격. 청약해서 받는 사람은 이 가격에 산다.",
+    "희망공모가": "회사와 증권사가 '이 범위에서 팔겠다'고 미리 제시한 가격대. 기관투자자 주문을 받아 본 뒤 최종 공모가를 정한다.",
+    "순이익": "1년 동안 번 돈에서 모든 비용과 세금을 빼고 최종적으로 남은 돈.",
+    "영업이익": "본업(로봇 판매)으로 번 돈에서 본업에 든 비용을 뺀 것. 마이너스면 영업손실, 즉 본업에서 손해를 봤다는 뜻.",
+    "영업이익률": "매출 중 영업이익이 차지하는 비율. 24%면 100원어치 팔아 24원이 남는다는 뜻.",
+    "할인율": "미래의 돈을 지금 가치로 바꿀 때 깎는 비율. 3년 뒤 100만 원은 지금 100만 원보다 가치가 낮다고 보고 그만큼 낮춘다.",
+    "비교기업": "공모가를 정할 때 '이 회사와 비슷하다'며 기준으로 삼은 상장 회사들. 어떤 회사를 고르느냐에 따라 공모가가 달라진다.",
+    "PER": "주가가 1주당 순이익의 몇 배인지 나타내는 숫자. 비교기업들이 시장에서 순이익의 몇 배 값을 받는지를 이 회사에 그대로 적용했다.",
+    "주당 평가가액": "위 계산으로 나온 회사 가치를 주식 수로 나눈 값. 공모가는 보통 이 값보다 조금 깎아서 정한다.",
+    "보호예수": "상장 뒤 일정 기간 대주주 등이 주식을 팔지 못하게 묶어 두는 약속. 풀리는 날 주식이 많이 나올 수 있다.",
+    "유통물량": "상장 직후 바로 시장에서 사고팔 수 있는 주식 수. 많을수록 상장 초기에 가격이 눌릴 수 있다."
+  };
+  const pop = document.createElement("div");
+  pop.className = "term-pop"; pop.hidden = true; pop.setAttribute("role", "tooltip");
+  document.body.appendChild(pop);
+  let pinned = null;
+  function show(el) {
+    const key = el.dataset.term, def = TERMS[key];
+    if (!def) return;
+    pop.innerHTML = "<b></b><span></span>";
+    pop.querySelector("b").textContent = key;
+    pop.querySelector("span").textContent = def;
+    pop.hidden = false;
+    const r = el.getBoundingClientRect();
+    const w = pop.offsetWidth;
+    let left = r.left + window.scrollX + r.width / 2 - w / 2;
+    left = Math.max(window.scrollX + 12, Math.min(left, window.scrollX + document.documentElement.clientWidth - w - 12));
+    pop.style.left = left + "px";
+    pop.style.top = (r.bottom + window.scrollY + 8) + "px";
+  }
+  function hide() { if (!pinned) pop.hidden = true; }
+  document.querySelectorAll(".term").forEach(el => {
+    el.setAttribute("role", "button");
+    el.addEventListener("mouseenter", () => show(el));
+    el.addEventListener("mouseleave", hide);
+    el.addEventListener("focus", () => show(el));
+    el.addEventListener("blur", () => { pinned = null; pop.hidden = true; });
+    el.addEventListener("click", e => { e.stopPropagation(); pinned = pinned === el ? null : el; pinned ? show(el) : (pop.hidden = true); });
+  });
+  document.addEventListener("click", () => { pinned = null; pop.hidden = true; });
+  const gl = document.getElementById("glossary");
+  Object.entries(TERMS).forEach(([k, v]) => {
+    const d = document.createElement("div");
+    d.innerHTML = "<dt></dt><dd></dd>";
+    d.querySelector("dt").textContent = k; d.querySelector("dd").textContent = v;
+    gl.appendChild(d);
+  });
+
+  // ---------- 그래프 B: 실제 vs 예상 매출 (값은 03 노트북 셀 9 결과) ----------
+  const DATA = [
+    { y: 2020, v: 201.6, est: false }, { y: 2021, v: 369.8, est: false }, { y: 2022, v: 449.5, est: false },
+    { y: 2023, v: 670, est: true }, { y: 2024, v: 1172, est: true }, { y: 2025, v: 2642, est: true },
+    { y: 2026, v: 4673, est: true, used: true }, { y: 2027, v: 7663, est: true }
+  ];
+  const svg = document.getElementById("sales-chart"), NS = "http://www.w3.org/2000/svg";
+  const W = 640, H = 290, L = 52, R = 12, T = 22, B = 34, MAX = 9000;
+  const pw = W - L - R, ph = H - T - B, step = pw / DATA.length, bw = Math.min(46, step * 0.62);
+  const ys = v => T + ph - (v / MAX) * ph;
+  function el(name, attrs, text) {
+    const n = document.createElementNS(NS, name);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (text != null) n.textContent = text;
+    svg.appendChild(n); return n;
+  }
+  const defs = document.createElementNS(NS, "defs");
+  defs.innerHTML = '<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--estimate)" opacity="0.35"></rect><rect width="3" height="6" fill="var(--estimate)"></rect></pattern>';
+  svg.appendChild(defs);
+  for (let g = 0; g <= MAX; g += 2000) {
+    el("line", { x1: L, x2: W - R, y1: ys(g), y2: ys(g), stroke: "var(--line)", "stroke-dasharray": g ? "3 4" : "", "stroke-width": 1 });
+    el("text", { x: L - 8, y: ys(g) + 4, "text-anchor": "end", "font-size": 11, fill: "var(--muted)" }, g.toLocaleString("ko-KR"));
+  }
+  const splitX = L + step * 3;
+  el("line", { x1: splitX, x2: splitX, y1: T - 6, y2: T + ph, stroke: "var(--muted)", "stroke-dasharray": "4 4", "stroke-width": 1 });
+  el("text", { x: splitX - 6, y: T + 4, "text-anchor": "end", "font-size": 11, fill: "var(--muted)" }, "실제");
+  el("text", { x: splitX + 6, y: T + 4, "font-size": 11, fill: "var(--muted)" }, "예상");
+  const tip = document.getElementById("tip"), box = document.getElementById("chart-box");
+  DATA.forEach((d, i) => {
+    const cx = L + step * i + step / 2, top = ys(d.v), h = T + ph - top;
+    const r = Math.min(4, h);
+    const path = `M${cx - bw / 2},${T + ph} V${top + r} Q${cx - bw / 2},${top} ${cx - bw / 2 + r},${top} H${cx + bw / 2 - r} Q${cx + bw / 2},${top} ${cx + bw / 2},${top + r} V${T + ph} Z`;
+    el("path", { d: path, fill: d.est ? "url(#hatch)" : "var(--actual)" });
+    el("text", { x: cx, y: top - 6, "text-anchor": "middle", "font-size": 11.5, fill: "var(--ink-2)", class: "num" }, Math.round(d.v).toLocaleString("ko-KR"));
+    if (d.used) el("text", { x: cx, y: top - 22, "text-anchor": "middle", "font-size": 15, fill: "#c08a12" }, "★");
+    el("text", { x: cx, y: H - 12, "text-anchor": "middle", "font-size": 11.5, fill: d.est ? "var(--muted)" : "var(--ink-2)" }, d.y + (d.est ? "(예상)" : ""));
+    const hit = el("rect", { x: L + step * i, y: T, width: step, height: ph, fill: "transparent", tabindex: 0 });
+    const label = `${d.y}년 ${d.est ? "예상" : "실제"} 매출 ${Math.round(d.v).toLocaleString("ko-KR")}억${d.used ? " · 공모가 계산에 쓴 해" : ""}`;
+    hit.setAttribute("aria-label", label);
+    const showTip = () => {
+      const sb = svg.getBoundingClientRect(), bb = box.getBoundingClientRect(), k = sb.width / W;
+      tip.textContent = label; tip.hidden = false;
+      tip.style.left = (sb.left - bb.left + cx * k) + "px";
+      tip.style.top = (sb.top - bb.top + top * k - 4) + "px";
+    };
+    hit.addEventListener("mouseenter", showTip); hit.addEventListener("focus", showTip);
+    hit.addEventListener("mouseleave", () => tip.hidden = true); hit.addEventListener("blur", () => tip.hidden = true);
+  });
+
+  // ---------- 그 밖의 위험: 분류 탭 (분류는 예시, 나중에 LLM이 정함) ----------
+  const T_ = {1:"글로벌ㆍ국내 경기 및 COVID-19 확산에 따른 영향 관련 위험",2:"산업 내 경쟁 심화 위험",3:"협동로봇 산업 성장 지연에 따른 위험",4:"판매채널 관련 위험",5:"원자재 및 장비 수급 관련 위험",6:"업계 표준과 고객 요구사항 변화에 관계된 위험",7:"특허 및 지적재산권 관련 위험",8:"환경 규제 관련 위험",9:"국제 정책 변화에 따른 위험",10:"환율 변동 관련 위험",11:"국내 육성정책 변화에 따른 위험",12:"사업 성장 관리 능력과 관련한 위험",13:"제품 개발 및 시장 변화 관련 위험",14:"회사의 성장성 및 수익성 관련 위험",15:"재무 안정성 및 유동성 악화 위험",16:"이해관계자와의 거래 관련 위험",17:"생산 능력 확대 관련 위험",18:"대규모 공급에 따른 서비스 실패 위험",19:"회사, 사업, 기술 등의 인수를 위한 투자 관련 위험",20:"주요 제품의 복잡한 생산 설비와 관계된 위험",21:"매출채권 회수 지연 위험",22:"재고 노후화 위험",23:"우발채무와 관련된 위험",24:"전문인력 이탈 관련 위험",25:"노사분규 발생에 따른 위험",26:"제조 공정 등에서의 제3자 참여에 따른 관련 분쟁 위험",27:"정보보안 관련 위험",28:"운영 비용, 제품 수요 및 기타 변동성에 따른 실적 변동 위험",29:"IT 인프라 및 제3자 서비스 제공업체와의 연결 관련 위험",30:"신규 사업 진출에 따른 위험",31:"해외 판매 관련 위험",32:"품질 관련 위험",33:"증권신고서 효력발생 의미, 증권신고서 및 투자설명서 내용의 변경 가능성",34:"투자자의 독자적 판단요구",35:"투자설명서 교부 관련 사항",36:"상장 이후 주가의 공모가격 하회 위험",37:"공모가 산정 방식의 한계에 따른 위험",38:"비교기업 선정의 부적합 가능성",39:"상장 이후 유통물량 출회에 따른 위험",40:"상장 이후 양도제한조건부주식(RSU) 물량 출회에 따른 위험",41:"공모가격 결정 방식",42:"공모주식수 변경 위험",43:"수요예측 참여가능한 기관투자자의 범위",44:"수요예측 경쟁률에 관한 주의사항",45:"청약자 유형군별 배정비율 변경 위험",46:"우리사주조합 청약의 실권 발생 위험",47:"「증권 인수업무 등에 관한 규정」개정에 따른 일반청약자 배정분 변경 위험",48:"일반청약자 배정방법의 변경에 따른 위험",49:"지배주주와 투자자와의 이해상충 위험",50:"환매청구권 및 초과배정옵션 미부여",51:"신규상장 요건 미충족 위험",52:"중복청약 방지 위험",53:"증권신고서 정정 위험",54:"재무제표 작성 기준일 이후 변동 미반영",55:"소수주주권 행사로 인한 소송위험",56:"집단소송 위험",57:"상장기업의 관리감독기준 강화에 따른 위험",58:"증권시장의 일일가격제한폭 ±30% 확대에 따른 가격변동 위험",59:"신규상장종목 상장일 변동성완화장치(VI) 미적용",60:"미래에 대한 예측가능성 위험",61:"투자원금손실 발생 가능성",62:"공모자금의 사용내역 관련 위험",63:"국내 증권시장의 변동성에 의한 당사 보통주 투자금액의 시장가치 등락 위험",64:"국가별 환율 변동 위험",65:"증권신고서 효력발생일 재기산에 따른 상장예비심사결과 효력 상실 위험",66:"신규상장일 기준가 산정방식 및 가격제한폭 변경",67:"허수성 청약 방지 및 기관투자자 주금납입능력 확인 관련 사항",68:"추정 실적에 관한 위험",69:"투자위험요소 기재내용 이외 위험요소 존재 위험"};
+  const GROUPS = {
+    "tab-ind": [1, 2, 3, 6, 8, 9, 11],
+    "tab-biz": [4, 5, 7, 12, 13, 17, 18, 19, 20, 24, 25, 26, 27, 29, 30, 31, 32],
+    "tab-fin": [10, 14, 15, 16, 21, 22, 23, 28, 64],
+    "tab-ipo": [36, 37, 38, 39, 40, 49, 62, 68]
+  };
+  const LEGAL = [33,34,35,41,42,43,44,45,46,47,48,50,51,52,53,54,55,56,57,58,59,60,61,63,65,66,67,69];
+  const LINKED = { 2: "가정 1", 3: "가정 1", 14: "가정 2" };
+  const panel = document.getElementById("panel");
+  function render(id) {
+    panel.innerHTML = "";
+    panel.setAttribute("aria-labelledby", id);
+    GROUPS[id].forEach(n => {
+      const li = document.createElement("li");
+      li.innerHTML = '<span class="no num"></span><span class="t"></span><span class="linked"></span>';
+      li.querySelector(".no").textContent = n;
+      li.querySelector(".t").textContent = T_[n];
+      li.querySelector(".linked").textContent = LINKED[n] ? "↑ " + LINKED[n] : "";
+      panel.appendChild(li);
+    });
+  }
+  const tabs = document.querySelectorAll('[role="tab"]');
+  tabs.forEach(b => b.addEventListener("click", () => {
+    tabs.forEach(x => x.setAttribute("aria-selected", x === b ? "true" : "false"));
+    render(b.id);
+  }));
+  render("tab-ind");
+  const legal = document.getElementById("legal");
+  LEGAL.forEach(n => { const li = document.createElement("li"); li.value = n; li.textContent = T_[n]; legal.appendChild(li); });
+  document.getElementById("legal-count").textContent = `(${LEGAL.length}개)`;
+})();
+</script>
